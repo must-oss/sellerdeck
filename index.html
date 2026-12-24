@@ -153,6 +153,10 @@
        border:1px solid transparent;border-radius:5px;opacity:.92;
        background-repeat:no-repeat;background-position:center;background-size:16px 16px}
   .kwg:hover{background-color:#eaf4ef;border-color:#cfe3d8;opacity:1}
+  /* 아이템스카우트 ID 가 없는 키워드 — 눌러도 그 키워드 화면이 아니라
+     검색 화면이 열리므로 흐리게 둬서 구분한다 (툴팁이 이유를 말해준다). */
+  .kwg-nokid{opacity:.4;border-style:dashed;border-color:#dfe3e8}
+  .kwg-nokid:hover{opacity:.8}
   /* 아이콘은 각 사이트 공식 파비콘을 32x32 PNG 로 줄여 여기 한 번만 박았다.
      ⚠ 행마다 data: URI 를 심으면 키워드 수(약 950종)×2 만큼 복사돼 HTML 이 MB 단위로 분다.
      그래서 <a> 에는 클래스만 주고 그림은 CSS 가 들고 있는다.
@@ -1543,6 +1547,11 @@ async function loadData(){
     let signals = [], slog = [];
     try { signals = await fetchAll("keyword_signals"); } catch(e){}
     try { slog    = await fetchAll("keyword_search_log", q=>q.order("week")); } catch(e){}
+    // 아이템스카우트 키워드 ID — 키워드 옆 바로가기 버튼이 쓴다.
+    // 표가 없으면(마이그레이션 전) 빈 채로 두고, 버튼은 '복사 + 검색화면 열기'로 떨어진다.
+    try {
+      (await fetchAll("keyword_kid")).forEach(r=>{ KW_KID[r.keyword] = r.kid; });
+    } catch(e){}
     // 제외 키워드 — 두 탭이 같은 목록을 쓴다 (2026-12-07).
     //   홈쇼핑 키워드 탭에서 빼는 이유 : 매칭이 단순 부분일치라 짧은 키워드가
     //     엉뚱한 상품에 다 걸린다 ('삼' → 금산인삼 스지도가니탕,
@@ -1882,23 +1891,37 @@ function renderExcluded(){
 // 두 탭(홈쇼핑 키워드 · 키워드 발굴)이 같은 목록을 쓴다. 제외와 달리
 // 양쪽에 피해가 없다 — 담아도 남의 화면은 그대로다. 그래서 확인창이 없다.
 // 관리자는 전 회원 것을 관리자 탭에서 읽을 수 있다 (RLS ks_admin_read).
+let KW_KID = {};                    // 키워드 → 아이템스카우트 내부 ID (keyword_kid 표)
 let KW_SAVE_OK = false;             // keyword_saved 표가 있나 (마이그레이션 전이면 false)
 let KW_SAVED = new Set();           // 내가 담은 키워드
 let KW_SAVEDONLY = false;           // 홈쇼핑 키워드 탭 토글
 let KD_SAVEDONLY = false;           // 키워드 발굴 탭 토글
 
 // ---------- 키워드 바로가기 (아이템스카우트 · 쿠팡) ----------
-// 키워드를 그 사이트에서 '검색한 화면' 으로 바로 연다.
-//   아이템스카우트  /keyword/{키워드}       — 로그인돼 있어야 내용이 보인다.
-//                   비로그인이면 /signin?redirectUrl=keyword/… 로 튕기고,
-//                   로그인하면 그 키워드 화면으로 이어진다(2026-12-24 확인).
-//   쿠팡            /np/search?q=…&channel=user
-//                   확장의 coupangScan 이 쓰는 것과 같은 주소다.
-// 세 곳(키워드별·분석·발굴)에서 같이 쓰므로 모양을 바꾸려면 여기만 고치면 된다.
+// 세 곳(키워드별·분석·발굴)이 같이 쓴다. 모양·주소를 바꾸려면 여기만 고친다.
+//
+// ⚠ 아이템스카우트는 이름으로 링크가 안 된다 (2026-12-24 실측).
+//     /keyword/젖산마그네슘  → 검색창 빈 채로 로딩만 계속 돈다
+//     /keyword/49146978     → 정상 (검색수·경쟁강도·연관키워드)
+//   ?keyword= ?q= ?searchKeyword= 같은 쿼리스트링도 전부 무시된다.
+//   검색창에 이름을 쳐도 내부에서 ID 로 바꾼 뒤 그 주소로 이동하는 구조다.
+//   그래서 ID 표(keyword_kid)가 필요하다 — 커버리지 97.1%, 발굴 탭은 100%.
+//
+// ID 가 없는 키워드(2.9%, 'mg' '딜' 같은 찌꺼기나 브랜드명)는
+//   검색 화면 /keyword 를 열면서 키워드를 클립보드에 복사한다 → Ctrl+V 한 번.
+//   깨진 링크를 주는 것보다 낫다.
+//
+// 쿠팡은 ID 가 필요 없다. 확장의 coupangScan 과 같은 주소를 쓴다.
 function kwGoBtns(keyword){
   const q = encodeURIComponent(keyword), k = esc(keyword);
-  return `<a class="kwg kwg-is" data-kwgo="1" target="_blank" rel="noopener"`
-    + ` href="https://itemscout.io/keyword/${q}" title="아이템스카우트에서 '${k}' 보기"></a>`
+  const kid = KW_KID[keyword];
+  const is = kid
+    ? `<a class="kwg kwg-is" data-kwgo="1" target="_blank" rel="noopener"`
+      + ` href="https://itemscout.io/keyword/${kid}" title="아이템스카우트에서 '${k}' 보기"></a>`
+    : `<a class="kwg kwg-is kwg-nokid" data-kwgo="1" data-kwgocopy="${k}" target="_blank" rel="noopener"`
+      + ` href="https://itemscout.io/keyword"`
+      + ` title="'${k}' 는 아이템스카우트 ID가 없습니다 — 키워드를 복사해 검색 화면을 엽니다. 붙여넣기(Ctrl+V) 후 검색하세요"></a>`;
+  return is
     + `<a class="kwg kwg-cp" data-kwgo="1" target="_blank" rel="noopener"`
     + ` href="https://www.coupang.com/np/search?q=${q}&amp;channel=user" title="쿠팡에서 '${k}' 검색"></a>`;
 }
@@ -2050,7 +2073,14 @@ document.addEventListener("click", e=>{
   // preventDefault 로 펼침과 기본 이동을 둘 다 막고, 직접 새 탭을 연다
   // (사용자 클릭에서 부르는 window.open 이라 팝업차단에 안 걸린다).
   const g = e.target.closest("[data-kwgo]");
-  if (g){ e.preventDefault(); e.stopPropagation(); window.open(g.href, "_blank", "noopener"); return; }
+  if (g){
+    e.preventDefault(); e.stopPropagation();
+    // 아이템스카우트 ID 가 없는 키워드 — 검색 화면을 열면서 붙여넣기용으로 복사해 둔다.
+    // kwCopy 는 btn 이 없으면 복사만 하고 끝난다.
+    if (g.dataset.kwgocopy) kwCopy(g.dataset.kwgocopy, null);
+    window.open(g.href, "_blank", "noopener");
+    return;
+  }
   const u = e.target.closest("[data-exun]");
   if (u){ e.preventDefault(); kwUnexclude(u.dataset.exun); }
 });
