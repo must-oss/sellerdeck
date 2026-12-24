@@ -146,13 +146,19 @@
        padding:2px 4px;margin-right:3px;border-radius:5px;opacity:.35}
   .kwc:hover{background:#eaf4ef;opacity:1}
   .kwc.done{opacity:1;background:#e3f5ea}
-  /* 키워드 바로가기 — 아이템스카우트 📊 · 쿠팡 🛒. 키워드 이름 바로 오른쪽.
+  /* 키워드 바로가기 — 아이템스카우트 · 쿠팡 공식 아이콘. 키워드 이름 바로 오른쪽.
      <a href> 로 둬서 가운데클릭·'새 탭에서 열기'가 그대로 되고 주소도 보인다.
      summary 안에 있어서 그냥 두면 클릭이 details 까지 펼친다 → 위임에서 막는다. */
-  .kwg{display:inline-block;text-decoration:none;font-size:13px;line-height:1;
-       padding:3px 5px;margin-left:2px;border-radius:6px;opacity:.85;
-       border:1px solid transparent}
-  .kwg:hover{background:#eaf4ef;border-color:#cfe3d8;opacity:1}
+  .kwg{display:inline-block;width:19px;height:19px;vertical-align:-4px;margin-left:3px;
+       border:1px solid transparent;border-radius:5px;opacity:.92;
+       background-repeat:no-repeat;background-position:center;background-size:16px 16px}
+  .kwg:hover{background-color:#eaf4ef;border-color:#cfe3d8;opacity:1}
+  /* 아이콘은 각 사이트 공식 파비콘을 32x32 PNG 로 줄여 여기 한 번만 박았다.
+     ⚠ 행마다 data: URI 를 심으면 키워드 수(약 950종)×2 만큼 복사돼 HTML 이 MB 단위로 분다.
+     그래서 <a> 에는 클래스만 주고 그림은 CSS 가 들고 있는다.
+     바깥에서 불러오지 않는 이유: 링크가 끊기거나 느려도 버튼이 비지 않게. */
+  .kwg-is{background-image:url("data:image/png;base64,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")}
+  .kwg-cp{background-image:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAFGUlEQVR42sWXa0zVZRzHP//LuXOXq4xDisgYaOnUnFhZzMoyX9imla4002xmac7N9SLJlZdqNUyj5qZOlmQtS9fcQHOh2Uibrc1gJF6O3DkcOJzD4XL+l6cXOBqJXAzz9+65/r7P8/1dEUIsEEI0iP9fGoQQCyQhRAOQwr2RRnm0ykPlZQgtDEDn6RPUrV7cv6Y3N6D7WkZzXQqj+TPd5xWVbkXUzMsWvv27RVWGQ1S6FVH/5oui/cgBUZXpEp7n5w88ZJpD3ikJIcSQLz5zEl/RB7jmPUHo7ClCZ08N+6y0A8cx/G3oLY2MW7t5yL3DAmj9dDvej965Y5KzPfqQ6+pgk7q3iWDZcURvDx3fHf5PVhb44RucM/OQI6KQXREj+4HuP37j+qLZY2bqkqoStXAJ4wsP3bImD3bAMWX6mPqa0HXU5NThKdAaagmVlxIsPTbmDq/VXkOr92BJTb89BV0V5XiW5t+9sCNJjFu7mcQt2wenwDn7ERwz5tw9AEJgSUm9vQ3ozQ1gGHdNvxwZTexL6wanIFh2nLrVi5FUMDoMdB8oLkABIwBK5M1LIsDsBNEDpgZKBEgO0L2gxABm337ZAUo0aE1955RosCTZcM55nIRN72LPndY3X1BQUABgdrTjP7IfMyRQYl0kbtqAHGVDUg3i16/D8HlQk+NBGNgyJ2CfkkXciuUIM4QZbCfmuWcxg17UlATiX1+L7JLpqfaQtGUDzlm5YHQTvtGCVleDJElE5D89iBH+8hOX5z5K2hcfI0fHEiw7RmT+QoyAH0taOobPR+ueHcStWo9zRh7dFysQQtD961niN26l58+LSBYrZjCA3taKLTOX8NUqXA/nE/i+hKaCQuJWLiJ1bwmywznQBoSu0XG0GEkCW84D+PbuJFh6DCUuAe+OLaiJKagp45FUFSUqGt3bRHPBRsygn6SCT2gvLgLA4p5Iy3ubCV+vwZaZiZoQj7/kS3yfF2FJkXA++FC/8gEUtB8qwrd3F2aXQLbqxK3ZgGy1Y3gbiVuzEf9XB9A8NcQuexWtvh7Zbid6yQrCVy7TdeFnLMnjMTr8mP42eqsvoURGgaJiz5mF2dlN+EolutdP9/kfsaZPxJ49dSAFWr0HX9GHdBwtJuwJ4JiWgdHWitbYgWNqFl0XqpEdYM/JpPviZdyHSwidO03r3n2IXnDNyUJvbsAIBJEsCpgmksWK1mzFXbwbIxjEs+IN7G6F5G2F/d5wSy64On8qvdWXMIIC2d7nBWYnKFEywjAxQyDJ4Jh5P+G/qjACYWSXjBE0kSwgSSBZJYQpEFqfRzinT0DoGmDjvm9PYkmbMHgk7Dx9gtqVi4Z3aAX0RgMlCiSXAkOEDskCeouBpIJtciqTKuqGCEQtjSgxccMDMEBNVJDsQysHEBoosQpypILW2ETbwT1Dp2Mz1Enrnh34Pts1plHQlfcYUc8swZX3GBb3xNsXJLIrAltG1piH4aRthdgmZY+sHtAabiC7IscUQM/v50deEwotjOjtQauv5dpTM25a8OhFjU8i/q2tyDY7jpl5WNMzRlYTShYrksWKLSsH2enCCPjvCIBz1lxil60ZfVH6b+6EpmHLyqV2+ZPDgrHnTiPmhdWEykv7E84wNcLIpXnn26JqcoTwf31QeHe/Lyrdiqh0K6L98D5R99pSUelWRNeFc6NqEEcFwOgKCa35nz62ftPLou1QUf84VHFm1B3qvW5Om2TgFaDpHiivB1b9DcwK022xsra3AAAAAElFTkSuQmCC")}
   .exlist{display:flex;flex-wrap:wrap;gap:7px}
   .extag{display:inline-flex;align-items:center;gap:6px;background:#f1f3f7;
          border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 11px;font-size:12.5px}
@@ -1891,10 +1897,10 @@ let KD_SAVEDONLY = false;           // 키워드 발굴 탭 토글
 // 세 곳(키워드별·분석·발굴)에서 같이 쓰므로 모양을 바꾸려면 여기만 고치면 된다.
 function kwGoBtns(keyword){
   const q = encodeURIComponent(keyword), k = esc(keyword);
-  return `<a class="kwg" data-kwgo="1" target="_blank" rel="noopener"`
-    + ` href="https://itemscout.io/keyword/${q}" title="아이템스카우트에서 '${k}' 보기">📊</a>`
-    + `<a class="kwg" data-kwgo="1" target="_blank" rel="noopener"`
-    + ` href="https://www.coupang.com/np/search?q=${q}&amp;channel=user" title="쿠팡에서 '${k}' 검색">🛒</a>`;
+  return `<a class="kwg kwg-is" data-kwgo="1" target="_blank" rel="noopener"`
+    + ` href="https://itemscout.io/keyword/${q}" title="아이템스카우트에서 '${k}' 보기"></a>`
+    + `<a class="kwg kwg-cp" data-kwgo="1" target="_blank" rel="noopener"`
+    + ` href="https://www.coupang.com/np/search?q=${q}&amp;channel=user" title="쿠팡에서 '${k}' 검색"></a>`;
 }
 
 // ---------- 키워드 복사 📋 ----------
