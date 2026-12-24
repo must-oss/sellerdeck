@@ -146,6 +146,13 @@
        padding:2px 4px;margin-right:3px;border-radius:5px;opacity:.35}
   .kwc:hover{background:#eaf4ef;opacity:1}
   .kwc.done{opacity:1;background:#e3f5ea}
+  /* 키워드 바로가기 — 아이템스카우트 📊 · 쿠팡 🛒. 키워드 이름 바로 오른쪽.
+     <a href> 로 둬서 가운데클릭·'새 탭에서 열기'가 그대로 되고 주소도 보인다.
+     summary 안에 있어서 그냥 두면 클릭이 details 까지 펼친다 → 위임에서 막는다. */
+  .kwg{display:inline-block;text-decoration:none;font-size:13px;line-height:1;
+       padding:3px 5px;margin-left:2px;border-radius:6px;opacity:.85;
+       border:1px solid transparent}
+  .kwg:hover{background:#eaf4ef;border-color:#cfe3d8;opacity:1}
   .exlist{display:flex;flex-wrap:wrap;gap:7px}
   .extag{display:inline-flex;align-items:center;gap:6px;background:#f1f3f7;
          border:1px solid var(--line);border-radius:16px;padding:4px 6px 4px 11px;font-size:12.5px}
@@ -1746,7 +1753,7 @@ function renderKeywords(){
       : "";
     return `<details class="kw"><summary>
         <div><span class="pill${k.count?"":" zero"}">${k.count}회</span></div>
-        <div>${kwCopyBtn(k.keyword)}<span class="caret">▸</span><span class="name">${esc(k.keyword)}</span>${kwStar(k.keyword)}${xbtn}</div>
+        <div>${kwCopyBtn(k.keyword)}<span class="caret">▸</span><span class="name">${esc(k.keyword)}</span>${kwGoBtns(k.keyword)}${kwStar(k.keyword)}${xbtn}</div>
         <div class="num">${Number(k.search||0).toLocaleString()}</div>
         <div class="num">${fmtComp(k.comp)}</div>
       </summary>
@@ -1873,6 +1880,22 @@ let KW_SAVE_OK = false;             // keyword_saved 표가 있나 (마이그레
 let KW_SAVED = new Set();           // 내가 담은 키워드
 let KW_SAVEDONLY = false;           // 홈쇼핑 키워드 탭 토글
 let KD_SAVEDONLY = false;           // 키워드 발굴 탭 토글
+
+// ---------- 키워드 바로가기 (아이템스카우트 · 쿠팡) ----------
+// 키워드를 그 사이트에서 '검색한 화면' 으로 바로 연다.
+//   아이템스카우트  /keyword/{키워드}       — 로그인돼 있어야 내용이 보인다.
+//                   비로그인이면 /signin?redirectUrl=keyword/… 로 튕기고,
+//                   로그인하면 그 키워드 화면으로 이어진다(2026-12-24 확인).
+//   쿠팡            /np/search?q=…&channel=user
+//                   확장의 coupangScan 이 쓰는 것과 같은 주소다.
+// 세 곳(키워드별·분석·발굴)에서 같이 쓰므로 모양을 바꾸려면 여기만 고치면 된다.
+function kwGoBtns(keyword){
+  const q = encodeURIComponent(keyword), k = esc(keyword);
+  return `<a class="kwg" data-kwgo="1" target="_blank" rel="noopener"`
+    + ` href="https://itemscout.io/keyword/${q}" title="아이템스카우트에서 '${k}' 보기">📊</a>`
+    + `<a class="kwg" data-kwgo="1" target="_blank" rel="noopener"`
+    + ` href="https://www.coupang.com/np/search?q=${q}&amp;channel=user" title="쿠팡에서 '${k}' 검색">🛒</a>`;
+}
 
 // ---------- 키워드 복사 📋 ----------
 // 두 탭 모두 키워드 이름 왼쪽에 둔다 (발굴 탭에서는 단계 이모티콘 바로 옆).
@@ -2017,6 +2040,11 @@ document.addEventListener("click", e=>{
   if (s){ e.preventDefault(); e.stopPropagation(); kwToggleSave(s.dataset.kws); return; }
   const c = e.target.closest("[data-kwc]");
   if (c){ e.preventDefault(); e.stopPropagation(); kwCopy(c.dataset.kwc, c); return; }
+  // 바로가기 링크. summary 안이라 그냥 두면 details 까지 펼쳐진다.
+  // preventDefault 로 펼침과 기본 이동을 둘 다 막고, 직접 새 탭을 연다
+  // (사용자 클릭에서 부르는 window.open 이라 팝업차단에 안 걸린다).
+  const g = e.target.closest("[data-kwgo]");
+  if (g){ e.preventDefault(); e.stopPropagation(); window.open(g.href, "_blank", "noopener"); return; }
   const u = e.target.closest("[data-exun]");
   if (u){ e.preventDefault(); kwUnexclude(u.dataset.exun); }
 });
@@ -2141,7 +2169,7 @@ function anSection(title, desc, rows, cols, A){
       + `<td class="c">${chanCell(b.channel)}</td><td>${esc(b.product)}</td></tr>`).join("");
     return `<details class="kw"><summary style="display:grid;grid-template-columns:${cols.grid};
         gap:10px;align-items:center;padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--line)">
-        <div><span class="caret">▸</span><b>${esc(r.kw)}</b> ${anBadge(r.sig)}</div>
+        <div><span class="caret">▸</span><b>${esc(r.kw)}</b>${kwGoBtns(r.kw)} ${anBadge(r.sig)}</div>
         ${cols.cells(r)}
         <div>${anSpark(r.byWeek, span)}</div>
       </summary>
@@ -2923,7 +2951,7 @@ function renderKeyword(){
     return `<details class="kw"><summary style="display:grid;grid-template-columns:${GRID};gap:6px;
         align-items:center;padding:7px 8px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px">
       <div title="${esc(S.name)}">${S.icon}</div>
-      <div>${kwCopyBtn(r.keyword)}<span class="caret">▸</span><b>${esc(r.keyword)}</b>${kdBadge(r)}${kwStar(r.keyword)}${kdX(r.keyword)}</div>
+      <div>${kwCopyBtn(r.keyword)}<span class="caret">▸</span><b>${esc(r.keyword)}</b>${kwGoBtns(r.keyword)}${kdBadge(r)}${kwStar(r.keyword)}${kdX(r.keyword)}</div>
       <div class="num">${up(r.up1w)}</div><div class="num">${up(r.up1m)}</div>
       <div class="num">${up(r.up6m)}</div><div class="num">${up(r.up1y)}</div>
       <div class="num" title="${r.streak===null?'다음 주 수집부터 쌓입니다':'몇 주 연속 상승 명단에 있었나'}">
