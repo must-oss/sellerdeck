@@ -795,9 +795,6 @@
         <b>마지막 전송은 직접</b> 누르세요. 이미지는 본인 ChatGPT에서 만들어지므로 추가 비용이 없습니다.</div>
 
       <div class="igsec">상품</div>
-      <div class="toolbar" style="margin-bottom:8px">
-        <input type="text" id="igName" placeholder="제품명 (예: 수면엔 테아닌)" style="min-width:260px;flex:1">
-      </div>
       <div class="iggrid2" style="margin-bottom:16px">
         <label class="igdrop" for="igFile1">
           <div class="igdrop-t">판매할 제품 <span class="igreq">필수</span></div>
@@ -3492,8 +3489,7 @@ const IG_SAFETY = [
 ].join("\n");
 
 function igBuild(){
-  const mods=igMods(), marks=igMarks(), has2=!!igF2;
-  const name=igVal("igName"), L=[];
+  const mods=igMods(), marks=igMarks(), has2=!!igF2, L=[];
   L.push(IG_SAFETY, "");
   L.push("[작업 방식]");
   L.push("- 첨부한 이미지로만 작업한다. 파일 경로나 폴더를 찾지 않는다.");
@@ -3504,11 +3500,11 @@ function igBuild(){
 
   L.push("[첨부한 이미지]");
   L.push("- 판매할 제품 — 본품. 제품명·성분·함량·용량·표시사항을 확인하는 기준이다.");
+  L.push("  이미지에 인쇄할 제품명은 이 패키지에서 읽는다. 읽기 어려우면 지어내지 말고 무엇을 못 읽었는지 알려준다.");
   L.push(has2 ? "- 옵션 제품 — 함께 구성되는 별도 제품이다."
               : "- 옵션 제품 없음. 옵션 제품의 정보가 필요한 부분은 지어내지 말고 무엇이 없는지 알려준다.");
   if(marks.length) L.push("- 마크 이미지(" + marks.map(k=>IG_MARK_LABEL[k]).join("·") + ") — 썸네일에 그대로 배치한다. 다시 그리거나 변형하지 않는다.");
   L.push("");
-  if(name) L.push("[제품]", "제품명: " + name, "");
   L.push("[만들 것]", "");
 
   L.push("1. 제품컷 리뉴얼");
@@ -3536,7 +3532,19 @@ function igBuild(){
     if(c1) L.push("- 헤드 카피 1줄: " + c1);
     if(c2) L.push("- 헤드 카피 2줄: " + c2);
     if(c1&&c2) L.push("- 두 줄 모두 모바일에서 읽히게 한다.");
-    if(!c1&&!c2) L.push("- 헤드 카피 지정이 없다. 판매할 제품에서 확인되는 근거로 1줄 카피를 제안하고, 무엇을 근거로 골랐는지 알려준다.");
+    if(!c1&&!c2){
+      // 자동 제안 규칙 — 공통 USP 를 먼저 보고, 안 되면 본품 근거만으로 (2026-12-27)
+      if(has2){
+        L.push("- 헤드 카피 지정이 없다. 아래 순서로 정한다.");
+        L.push("  (1) 판매할 제품과 옵션 제품의 공통 USP 를 먼저 찾는다. 두 패키지에서 확인되는 원료·기능성·소구점 가운데 겹치는 것을 뽑고, 그 키워드로 카피를 만든다.");
+        L.push("      예) 판매할 제품 '에스핏 다이어트앤유산균' + 옵션 제품 '비에날씬 BNR17' 이면 겹치는 키워드는 '다이어트' 와 '유산균' 이다. 이 두 키워드를 살려 카피를 짠다.");
+        L.push("  (2) 겹치는 USP 가 없거나 카피로 쓰기에 적절하지 않으면, 판매할 제품에서 확인되는 근거만으로 1줄 카피를 제안한다.");
+        L.push("  (1)과 (2) 중 어느 쪽을 썼는지와 그 근거를 함께 알려준다.");
+      }else{
+        L.push("- 헤드 카피 지정이 없다. 옵션 제품이 없으므로 판매할 제품에서 확인되는 근거만으로 1줄 카피를 제안하고, 무엇을 근거로 골랐는지 알려준다.");
+      }
+      L.push("  어느 경우든 확인되지 않은 효과를 단정하는 표현은 쓰지 않는다.");
+    }
     if(c1||c2) L.push("- 카피의 철자·공백·대소문자·숫자·기호·줄바꿈을 그대로 보존한다.");
     L.push("- 본품컷은 왼쪽, 모델은 오른쪽을 기본으로 하고 제품 폭은 30~45% 에서 시작한다. 얼굴과 손이 제품명·카피를 가리지 않게 한다.");
     if(igOn("igModel")){
@@ -3608,9 +3616,8 @@ function igSync(){
 // 도매몰 소싱에서 넘어올 때 쓴다
 function igSetProduct(dataUrl, fileName, productName){
   igF1 = { name:(fileName||"판매할제품.png"), dataUrl, bytes:Math.round((dataUrl.length-22)*3/4) };
-  const cap=igEl("igCap1"); if(cap) cap.textContent = productName ? productName : igF1.name;
+  const cap=igEl("igCap1"); if(cap) cap.textContent = productName ? productName.slice(0,60) : igF1.name;
   igEl("igFile1").closest(".igdrop").classList.add("on");
-  if(productName && !igVal("igName")) igEl("igName").value = productName.slice(0,80);
   igDirty=false; igSync();
 }
 
@@ -3635,7 +3642,7 @@ function igSetProduct(dataUrl, fileName, productName){
     });
   });
   document.querySelectorAll(".igM,.igK,#igModel,#igOptCut").forEach(c=>c.addEventListener("change", igSync));
-  ["igName","igBrand","igColor","igCopy1","igCopy2","igModelReq","igOpt1","igOpt2","igExtra"]
+  ["igBrand","igColor","igCopy1","igCopy2","igModelReq","igOpt1","igOpt2","igExtra"]
     .forEach(id=>igEl(id).addEventListener("input", igSync));
   igEl("igPrompt").addEventListener("input", ()=>{ igDirty=true; igEl("igEdited").textContent="직접 고친 내용입니다"; });
   igEl("igReset").onclick=()=>{ igDirty=false; igSync(); };
@@ -3825,22 +3832,22 @@ function handleSrcResult(d){
   box.querySelectorAll(".igBtn").forEach(b=>b.onclick=async()=>{
     const url=b.dataset.thumb, name=b.dataset.name||"";
     const orig=b.textContent; b.textContent="⏳"; b.disabled=true;
-    let dataUrl=null;
+    let dataUrl=null, why="";
+    // 도매몰 CDN 은 웹페이지의 fetch 를 CORS 로 막는다 → 확장 백그라운드가 받아온다.
+    // 확장이 구버전이면 응답이 없으므로 기다리지 않고 내려간다.
     try{
-      const res=await fetch(url,{mode:"cors"});
-      if(res.ok){
-        const blob=await res.blob();
-        if(/^image\//.test(blob.type) && blob.size<=10*1024*1024)
-          dataUrl=await new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.onerror=()=>r(null); fr.readAsDataURL(blob); });
-      }
-    }catch(e){}
+      const r=await Promise.race([
+        callExt({action:"fetch_image", url}),
+        new Promise(res=>setTimeout(()=>res({ok:false,error:"확장이 응답하지 않습니다 (구버전일 수 있습니다)"}),8000))
+      ]);
+      if(r && r.ok && r.dataUrl) dataUrl=r.dataUrl; else why=(r&&r.error)||"";
+    }catch(e){ why=e.message||""; }
     b.textContent=orig; b.disabled=false;
     showTab("image");
-    if(dataUrl) igSetProduct(dataUrl, "판매할제품.png", name);
+    if(dataUrl) igSetProduct(dataUrl, "판매할제품"+(/\/jpe?g/.test(dataUrl.slice(0,20))?".jpg":".png"), name);
     else{
-      const n=document.getElementById("igName"); if(n && !n.value) n.value=name.slice(0,80);
       const msg=document.getElementById("igMsg");
-      if(msg) msg.textContent="상품 이미지를 자동으로 가져오지 못했습니다 (도매몰이 막아둠). 이미지를 저장한 뒤 '판매할 제품' 에 올려주세요.";
+      if(msg) msg.textContent="상품 이미지를 자동으로 가져오지 못했습니다"+(why?" ("+why+")":"")+". 이미지를 저장한 뒤 '판매할 제품' 에 올려주세요.";
       if(typeof igSync==="function") igSync();
     }
   });
