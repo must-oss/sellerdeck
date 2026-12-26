@@ -3663,31 +3663,45 @@ async function igGo(){
   if(images.length>10){ msg.textContent="첨부는 최대 10장입니다."; return; }
 
   btn.disabled=true;
-  msg.textContent="ChatGPT 창을 준비하는 중입니다… 창이 뜨면 그대로 두세요 (최대 1분)";
-  // 확장이 구버전이면 이 action 을 모르고 곧바로 ok:false 로 답한다 → 오래 기다리지 않는다.
-  // 확장이 아예 없으면 응답 자체가 없으므로 시간제한으로 빠져나온다.
+  msg.textContent="ChatGPT 창을 여는 중입니다…";
+  // 확장은 탭만 만들고 바로 답한다. 주입 결과는 chat_status 로 따라간다.
+  // (예전에는 주입이 끝날 때까지 기다리다가 '응답 없음' 으로 보고 탭을 하나 더 열었다 — 2026-12-27)
+  const ask=(p,ms)=>Promise.race([callExt(p), new Promise(res=>setTimeout(()=>res(null),ms))]);
   let r=null;
-  try{
-    r = await Promise.race([
-      callExt({action:"startChat", prompt, images}),
-      new Promise(res=>setTimeout(()=>res({ok:false,error:"확장이 응답하지 않습니다"}), 70000))
-    ]);
-  }catch(e){ r={ok:false,error:e.message||""}; }
-  btn.disabled=false;
+  try{ r = await ask({action:"startChat", prompt, images}, 15000); }catch(e){ r=null; }
 
-  if(r && r.ok){
-    const parts=[];
-    if(r.typed) parts.push("프롬프트");
-    if(r.attached) parts.push("이미지 "+r.attached+"장");
-    msg.textContent = "ChatGPT 창에 " + (parts.join(" + ") || "내용") + "을 넣었습니다. "
-      + "첨부 미리보기가 다 뜬 것을 확인하고 직접 전송하세요.";
+  if(r && r.ok && r.tabId){
+    msg.textContent="ChatGPT 창을 열었습니다. 프롬프트와 이미지를 넣는 중입니다…";
+    for(let i=0;i<40;i++){
+      await new Promise(s=>setTimeout(s,1500));
+      const st=await ask({action:"chat_status"}, 4000);
+      if(!st || !st.ok) continue;            // 서비스워커가 잠깐 쉬었을 수 있다
+      if(st.status!=="done") continue;
+      const q=st.result||{};
+      btn.disabled=false;
+      if(q.ok){
+        const parts=[];
+        if(q.typed) parts.push("프롬프트");
+        if(q.attached) parts.push("이미지 "+q.attached+"장");
+        msg.textContent="ChatGPT 창에 "+(parts.join(" + ")||"내용")+"을 넣었습니다. 첨부 미리보기가 다 뜬 것을 확인하고 직접 전송하세요.";
+      }else{
+        let c=false; try{ await navigator.clipboard.writeText(prompt); c=true; }catch(e){}
+        msg.textContent="창은 열렸지만 자동 입력에 실패했습니다"+(q.error?" ("+q.error+")":"")+". "
+          +(c?"프롬프트를 복사해 두었으니 ":"프롬프트를 복사해 ")+"그 창에 붙여넣고 이미지를 직접 첨부해 주세요.";
+      }
+      return;
+    }
+    btn.disabled=false;
+    msg.textContent="확인이 오래 걸립니다. 열린 ChatGPT 창을 직접 확인해 주세요. (탭을 더 열지 않았습니다)";
     return;
   }
-  // 여기부터는 복사 방식. 확장이 없거나 ChatGPT 화면이 바뀌었을 때다.
+
+  // 확장이 탭을 만들지 못한 경우에만 여기서 연다 — 창이 두 개 뜨지 않게.
+  btn.disabled=false;
   let copied=false;
   try{ await navigator.clipboard.writeText(prompt); copied=true; }catch(e){}
   window.open("https://chatgpt.com/","_blank","noopener");
-  const why=(r&&r.error)?" ("+r.error+")":"";
+  const why=(r&&r.error)?" ("+r.error+")":" (확장이 없거나 구버전입니다)";
   msg.textContent = (copied ? "프롬프트를 복사했습니다. " : "프롬프트를 직접 복사해 주세요. ")
     + "ChatGPT 창에 붙여넣고 이미지 " + images.length + "장을 직접 첨부한 뒤 보내세요." + why;
 }
