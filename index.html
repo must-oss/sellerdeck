@@ -3662,26 +3662,34 @@ async function igGo(){
   if(igMods().includes(3)) igMarks().forEach(k=>images.push({name:IG_MARK_NAME[k],data:IG_MARK_SRC[k]}));
   if(images.length>10){ msg.textContent="첨부는 최대 10장입니다."; return; }
 
-  btn.disabled=true; msg.textContent="ChatGPT 창을 준비하는 중입니다…";
-  // 확장이 아직 이 기능을 모르면 응답이 없다 → 기다리지 않고 복사 방식으로 내려간다
+  btn.disabled=true;
+  msg.textContent="ChatGPT 창을 준비하는 중입니다… 창이 뜨면 그대로 두세요 (최대 1분)";
+  // 확장이 구버전이면 이 action 을 모르고 곧바로 ok:false 로 답한다 → 오래 기다리지 않는다.
+  // 확장이 아예 없으면 응답 자체가 없으므로 시간제한으로 빠져나온다.
   let r=null;
   try{
     r = await Promise.race([
-      callExt({action:"startChat", url:"https://chatgpt.com/", prompt, images}),
-      new Promise(res=>setTimeout(()=>res(null), 2500))
+      callExt({action:"startChat", prompt, images}),
+      new Promise(res=>setTimeout(()=>res({ok:false,error:"확장이 응답하지 않습니다"}), 70000))
     ]);
-  }catch(e){ r=null; }
+  }catch(e){ r={ok:false,error:e.message||""}; }
   btn.disabled=false;
 
   if(r && r.ok){
-    msg.textContent="ChatGPT 창에 프롬프트와 이미지 " + images.length + "장을 넣었습니다. 내용을 확인하고 직접 전송하세요.";
+    const parts=[];
+    if(r.typed) parts.push("프롬프트");
+    if(r.attached) parts.push("이미지 "+r.attached+"장");
+    msg.textContent = "ChatGPT 창에 " + (parts.join(" + ") || "내용") + "을 넣었습니다. "
+      + "첨부 미리보기가 다 뜬 것을 확인하고 직접 전송하세요.";
     return;
   }
+  // 여기부터는 복사 방식. 확장이 없거나 ChatGPT 화면이 바뀌었을 때다.
   let copied=false;
   try{ await navigator.clipboard.writeText(prompt); copied=true; }catch(e){}
   window.open("https://chatgpt.com/","_blank","noopener");
+  const why=(r&&r.error)?" ("+r.error+")":"";
   msg.textContent = (copied ? "프롬프트를 복사했습니다. " : "프롬프트를 직접 복사해 주세요. ")
-    + "ChatGPT 창에 붙여넣고 이미지 " + images.length + "장을 직접 첨부한 뒤 보내세요. (확장을 설치하면 자동으로 첨부됩니다)";
+    + "ChatGPT 창에 붙여넣고 이미지 " + images.length + "장을 직접 첨부한 뒤 보내세요." + why;
 }
 
 // ---------- 도매몰 소싱 (크롬 확장 연동) ----------
