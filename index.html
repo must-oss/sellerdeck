@@ -3679,11 +3679,16 @@ async function igGo(){
       if(st.status!=="done") continue;
       const q=st.result||{};
       btn.disabled=false;
-      if(q.ok){
+      if(q.ok && (!q.want || q.attached)){
         const parts=[];
         if(q.typed) parts.push("프롬프트");
         if(q.attached) parts.push("이미지 "+q.attached+"장");
         msg.textContent="ChatGPT 창에 "+(parts.join(" + ")||"내용")+"을 넣었습니다. 첨부 미리보기가 다 뜬 것을 확인하고 직접 전송하세요.";
+      }else if(q.ok){
+        // 글은 들어갔는데 이미지가 안 붙은 경우 — 무엇까지 됐는지 그대로 보여준다
+        msg.textContent="프롬프트는 "+(q.typed?"들어갔":"들어가지 않았")+"는데 이미지 "+q.want+"장이 붙지 않았습니다. "
+          +"[첨부칸 "+(q.inputs||0)+"개"+(q.inputFound?"":" · 쓸 만한 칸 없음")+" · 미리보기 "+(q.seen||0)+"개] "
+          +"그 창에 이미지를 직접 첨부해 주세요. 이 문구를 알려주시면 맞추겠습니다.";
       }else{
         let c=false; try{ await navigator.clipboard.writeText(prompt); c=true; }catch(e){}
         msg.textContent="창은 열렸지만 자동 입력에 실패했습니다"+(q.error?" ("+q.error+")":"")+". "
