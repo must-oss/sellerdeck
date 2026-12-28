@@ -1285,6 +1285,7 @@
       <div class="toolbar">
         <div class="seg" id="npSeg">
           <button data-np="new" class="active">새로 나온 것</button>
+          <button data-np="alert">🔔 알림 기록</button>
           <button data-np="watch">👀 지켜볼 것</button>
           <button data-np="biz">사업자</button>
           <button data-np="all">전체 기준</button>
@@ -1295,6 +1296,8 @@
       <div id="npMsg" class="count" style="margin:-4px 0 10px"></div>
 
       <div id="npViewNew"></div>
+
+      <div id="npViewAlert" hidden></div>
 
       <div id="npViewWatch" hidden></div>
 
@@ -4361,7 +4364,7 @@ const NP_STC  = {existing:"#8a909c", preparing:"#6f4fd8", new:"#d9534f", renewal
 const NP_KIND = {product:"상품", brand:"브랜드", brand_site:"브랜드 사이트"};
 const NP_MODE = {full:"전체 체크", new_brand_only:"새 브랜드만", paused:"쉬기"};
 const NP_GRES = {ok:"정상", blocked:"막힘", fallback:"대체 검색"};
-let NP = { biz:[], site:[], prod:[], view:"new", loaded:false, busy:false };
+let NP = { biz:[], site:[], prod:[], view:"new", loaded:false, busy:false, editBiz:null };
 
 function npEsc(v){ return String(v==null?"":v)
   .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
@@ -4400,12 +4403,18 @@ async function npLoad(force){
   npRender();
 }
 
-// 새로 나온 것: 준비 중·신제품·리뉴얼이거나, 한 번이라도 알린 행
+// 새로 나온 것: 상태가 준비 중·신제품·리뉴얼인 것만.
+// 알림일을 조건에 넣으면 7일 지나 '기존'이 돼도 안 빠진다 — 노션도 두 보기를 따로 뒀다.
 function npNewList(){
   return NP.prod.filter(r => r.status==="preparing" || r.status==="new"
-                          || r.status==="renewal_option" || r.notified_at)
+                          || r.status==="renewal_option")
     .sort((a,b)=> String(b.notified_at||b.first_seen_at||"").localeCompare(
                   String(a.notified_at||a.first_seen_at||"")));
+}
+// 알림 기록: 한 번이라도 푸시로 알린 것 전부. 상태가 식어도 남는다.
+function npAlertList(){
+  return NP.prod.filter(r => r.notified_at)
+    .sort((a,b)=> String(b.notified_at).localeCompare(String(a.notified_at)));
 }
 
 function npCardHtml(r){
@@ -4429,6 +4438,10 @@ function npCardHtml(r){
   L.push('<div style="margin-top:8px;display:flex;gap:14px;align-items:center">');
   L.push('<label style="font-size:12px;cursor:pointer"><input type="checkbox" data-npmon="'+r.id+'"'
         + (r.monitoring?" checked":"")+'> 지켜보기</label>');
+  if(r.status==="preparing" || r.status==="new" || r.status==="renewal_option")
+    L.push('<button data-npold="'+r.id+'" style="border:1px solid var(--brand);background:#fff;'
+        + 'color:var(--brand);border-radius:6px;padding:3px 10px;cursor:pointer;font-size:12px;font-weight:600"'
+        + ' title="더 볼 것 없으면 기존으로 내립니다. 알림일은 남습니다.">기존으로</button>');
   if(r.is_promo)      L.push('<span style="font-size:11px;color:var(--muted)">행사 상품</span>');
   if(r.is_bundle_qty) L.push('<span style="font-size:11px;color:var(--muted)">수량 구성</span>');
   if(r.missing_since) L.push('<span style="font-size:11px;color:#d9534f">미확인 '+r.missing_since+'</span>');
@@ -4464,7 +4477,9 @@ function npTableHtml(list){
         : npEsc(r.name))
       + (r.note ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+npEsc(r.note)+'</div>' : '')+'</td>');
     L.push('<td style="'+td+';text-align:right;white-space:nowrap">'+(r.price?Number(r.price).toLocaleString():"")+'</td>');
-    L.push('<td style="'+td+'">'+npBadge(r.status)+'</td>');
+    L.push('<td style="'+td+'"><select data-npst="'+r.id+'" style="font-size:12px;padding:3px 5px">'
+      + Object.keys(NP_ST).map(k=>'<option value="'+k+'"'+(r.status===k?" selected":"")+'>'+NP_ST[k]+'</option>').join("")
+      + '</select></td>');
     L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npDate(r.first_seen_at)+'</td>');
     L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npDate(r.notified_at)+'</td>');
     L.push('<td style="'+td+';text-align:center"><input type="checkbox" data-npmon="'+r.id+'"'+(r.monitoring?" checked":"")+'></td>');
@@ -4482,6 +4497,32 @@ function npBizHtml(){
     const sites = NP.site.filter(s2=>s2.business_id===b.id).length;
     const prods = NP.prod.filter(r=>r.business_id===b.id).length;
     L.push('<div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px;margin-bottom:10px">');
+
+    if(NP.editBiz === b.id){            // ── 편집 모드 ──
+      const inp = 'width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-family:inherit';
+      const lab = 'font-size:11px;color:var(--muted);display:block;margin-bottom:3px';
+      const row = (t,html)=>'<div style="margin-bottom:8px"><label style="'+lab+'">'+t+'</label>'+html+'</div>';
+      L.push('<div data-npform="'+b.id+'">');
+      L.push('<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">');
+      L.push(row("사업자 이름", '<input data-npf="name" value="'+npEsc(b.name)+'" style="'+inp+'">'));
+      L.push(row("사업자번호 (여러 개면 쉼표)", '<input data-npf="nums" value="'+npEsc((b.biz_numbers||[]).join(", "))+'" style="'+inp+'">'));
+      L.push(row("법인명", '<input data-npf="corp" value="'+npEsc(b.corp_name||"")+'" style="'+inp+'">'));
+      L.push(row("체크 방식", '<select data-npf="mode" style="'+inp+'">'
+        + Object.keys(NP_MODE).map(k=>'<option value="'+k+'"'+(b.check_mode===k?" selected":"")+'>'+NP_MODE[k]+'</option>').join("")+'</select>'));
+      L.push('</div>');
+      L.push(row("주요 제품 (후기 많은 순)", '<textarea data-npf="main" rows="2" style="'+inp+'">'+npEsc(b.main_products||"")+'</textarea>'));
+      L.push(row("검색 제외 도메인 (쉼표)", '<input data-npf="excl" value="'+npEsc((b.exclude_domains||[]).join(", "))+'" style="'+inp+'">'));
+      L.push(row("메모", '<textarea data-npf="memo" rows="2" style="'+inp+'">'+npEsc(b.memo||"")+'</textarea>'));
+      L.push('<label style="font-size:12px;cursor:pointer"><input type="checkbox" data-npf="base"'+(b.baseline_done?" checked":"")
+        + '> 기준 작성 완료 — 끄면 다음 조사에서 사이트·상품을 다시 훑고 그 주는 알리지 않습니다</label>');
+      L.push('<div style="margin-top:10px;display:flex;gap:8px">');
+      L.push('<button data-npbizsave="'+b.id+'" style="background:var(--brand);color:#fff;border:0;border-radius:7px;padding:7px 16px;cursor:pointer;font-size:13px;font-weight:600">저장</button>');
+      L.push('<button data-npbizcancel="1" style="background:#fff;border:1px solid var(--line);border-radius:7px;padding:7px 16px;cursor:pointer;font-size:13px">취소</button>');
+      L.push('<button data-npbizdel="'+b.id+'" style="margin-left:auto;background:#fff;border:1px solid #e3b4b1;color:#d9534f;border-radius:7px;padding:7px 16px;cursor:pointer;font-size:13px">사업자 삭제</button>');
+      L.push('</div></div></div>');
+      return;
+    }
+
     L.push('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">');
     L.push('<b style="font-size:14px">'+npEsc(b.name)+'</b>');
     L.push('<span style="font-size:12px;color:var(--muted)">'+npEsc((b.biz_numbers||[]).join(", "))+'</span>');
@@ -4491,6 +4532,8 @@ function npBizHtml(){
       + '</select>');
     if(!b.baseline_done) L.push('<span style="font-size:11px;background:#fdf0d5;color:#8a6d20;border-radius:5px;padding:2px 7px">기준 작성 전</span>');
     L.push('<span style="margin-left:auto;font-size:12px;color:var(--muted)">사이트 '+sites+' · 기준 '+prods+'행</span>');
+    L.push('<button data-npbizedit="'+b.id+'" style="border:1px solid var(--line);background:#fff;border-radius:6px;'
+      + 'padding:4px 11px;cursor:pointer;font-size:12px">수정</button>');
     L.push('</div>');
     L.push('<div style="margin-top:6px;font-size:12px;color:var(--muted)">구글 확인 '
       + (b.google_checked_at||"—") + ' · ' + (NP_GRES[b.google_result]||"—") + '</div>');
@@ -4524,6 +4567,7 @@ function npFiltered(){
 function npRender(){
   const v=NP.view;
   npEl("npViewNew").hidden   = v!=="new";
+  npEl("npViewAlert").hidden = v!=="alert";
   npEl("npViewWatch").hidden = v!=="watch";
   npEl("npViewBiz").hidden   = v!=="biz";
   npEl("npViewAll").hidden   = v!=="all";
@@ -4534,7 +4578,16 @@ function npRender(){
     npEl("npViewNew").innerHTML = list.length
       ? list.map(npCardHtml).join("")
       : '<div class="count">아직 새로 나온 것이 없습니다.</div>';
-    npEl("npCount").textContent = "준비 중·신제품·알림 기록 "+list.length+"건";
+    const c = {preparing:0, new:0, renewal_option:0};
+    list.forEach(r=>c[r.status]++);
+    npEl("npCount").textContent = "준비 중 "+c.preparing+" · 신제품 "+c.new+" · 리뉴얼·옵션 "+c.renewal_option;
+  } else if(v==="alert"){
+    const list=npAlertList();
+    npEl("npViewAlert").innerHTML = list.length
+      ? '<div class="hint" style="margin-bottom:10px">푸시로 알린 것 전부입니다. 7일이 지나 상태가 '
+        + '<b>기존</b>으로 내려가도 여기엔 남습니다.</div>' + list.map(npCardHtml).join("")
+      : '<div class="count">아직 알린 기록이 없습니다.</div>';
+    npEl("npCount").textContent = "알림 기록 "+list.length+"건";
   } else if(v==="watch"){
     const list=NP.prod.filter(r=>r.monitoring)
       .sort((a,b)=> String(b.first_seen_at||"").localeCompare(String(a.first_seen_at||"")));
@@ -4577,6 +4630,17 @@ function npRender(){
       else npEl("npCount").textContent=npEl("npCount").textContent;
       return;
     }
+    const st=e.target.closest("[data-npst]");
+    if(st){
+      const id=Number(st.dataset.npst), val=st.value, r=NP.prod.find(x=>x.id===id);
+      const prev=r?r.status:null;
+      const {error}=await sb.from("np_product").update({status:val}).eq("id",id);
+      if(error){ if(prev) st.value=prev; npSay("저장하지 못했습니다: "+error.message, true); return; }
+      if(r) r.status=val;
+      npSay("상태를 "+npRo(NP_ST[val])+" 바꿨습니다 — "+(r?r.name:""));
+      npRender();
+      return;
+    }
     const md=e.target.closest("[data-npmode]");
     if(md){
       const id=Number(md.dataset.npmode), val=md.value;
@@ -4589,6 +4653,67 @@ function npRender(){
   });
 
   sec.addEventListener("click", async e=>{
+    // 기존으로 내리기 — 알림일은 그대로 둔다 (노션 규칙: 7일 지나도 알림일은 유지)
+    const old=e.target.closest("[data-npold]");
+    if(old){
+      const id=Number(old.dataset.npold), r=NP.prod.find(x=>x.id===id); if(!r) return;
+      const prev=r.status;
+      const {error}=await sb.from("np_product").update({status:"existing"}).eq("id",id);
+      if(error){ npSay("바꾸지 못했습니다: "+error.message, true); return; }
+      r.status="existing";
+      npSay("기존으로 옮겼습니다 — "+r.name+" (이전 "+NP_ST[prev]+"). 알림 기록에는 남습니다.");
+      npRender();
+      return;
+    }
+
+    const ed=e.target.closest("[data-npbizedit]");
+    if(ed){ NP.editBiz=Number(ed.dataset.npbizedit); npRender(); return; }
+
+    if(e.target.closest("[data-npbizcancel]")){ NP.editBiz=null; npSay(""); npRender(); return; }
+
+    const sv=e.target.closest("[data-npbizsave]");
+    if(sv){
+      const id=Number(sv.dataset.npbizsave), b=npBiz(id); if(!b) return;
+      const form=sv.closest("[data-npform]");
+      const g=k=>form.querySelector('[data-npf="'+k+'"]');
+      const list=v=>String(v||"").split(",").map(x=>x.trim()).filter(Boolean);
+      const name=(g("name").value||"").trim();
+      if(!name){ npSay("사업자 이름이 비었습니다.", true); return; }
+      if(NP.biz.some(x=>x.id!==id && x.name===name)){ npSay("같은 이름의 사업자가 이미 있습니다.", true); return; }
+      const patch={ name, biz_numbers:list(g("nums").value), corp_name:(g("corp").value||"").trim()||null,
+        check_mode:g("mode").value, main_products:(g("main").value||"").trim()||null,
+        exclude_domains:list(g("excl").value), memo:(g("memo").value||"").trim()||null,
+        baseline_done:g("base").checked };
+      const {error}=await sb.from("np_business").update(patch).eq("id",id);
+      if(error){ npSay("저장하지 못했습니다: "+error.message, true); return; }
+      Object.assign(b, patch);
+      NP.editBiz=null;
+      npSay("저장했습니다 — "+name);
+      npRender();
+      return;
+    }
+
+    const bd=e.target.closest("[data-npbizdel]");
+    if(bd){
+      const id=Number(bd.dataset.npbizdel), b=npBiz(id); if(!b) return;
+      const ns=NP.site.filter(x=>x.business_id===id).length;
+      const np=NP.prod.filter(x=>x.business_id===id).length;
+      // np_site·np_product 가 on delete cascade 라 사업자를 지우면 전부 같이 사라진다
+      if(!confirm("사업자를 지웁니다.\n\n  "+b.name+"\n  사이트 "+ns+"곳 · 기준 "+np+"행이 함께 삭제됩니다.\n\n"
+                + "되돌릴 수 없습니다. 조사만 멈추려면 체크 방식을 '쉬기'로 바꾸세요.\n\n지울까요?")) return;
+      const {error}=await sb.from("np_business").delete().eq("id",id);
+      if(error){ npSay("지우지 못했습니다: "+error.message, true); return; }
+      NP.biz=NP.biz.filter(x=>x.id!==id);
+      NP.site=NP.site.filter(x=>x.business_id!==id);
+      NP.prod=NP.prod.filter(x=>x.business_id!==id);
+      NP.editBiz=null;
+      const sel=npEl("npFBiz");
+      if(sel){ const o=sel.querySelector('option[value="'+id+'"]'); if(o) o.remove(); }
+      npSay("지웠습니다 — "+b.name+" (사이트 "+ns+" · 기준 "+np+"행 포함)");
+      npRender();
+      return;
+    }
+
     const del=e.target.closest("[data-npdel]"); if(!del) return;
     const id=Number(del.dataset.npdel), r=NP.prod.find(x=>x.id===id); if(!r) return;
     if(!confirm("기준 목록에서 지웁니다.\n\n"+r.name+"\n\n다음 조사에서 새 상품으로 다시 잡힐 수 있습니다. 지울까요?")) return;
