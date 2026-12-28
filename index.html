@@ -3373,9 +3373,11 @@ function uiRestore(){
     if (s.kdSort?.field) KD_SORT = s.kdSort;
     if (s.kwSort?.field) kwSort = s.kwSort;
     if (s.view) showView(s.view);
-    if (s.tab && s.tab !== "hsmoa") showTab(s.tab);
+    // 기다리는 동안 사용자가 이미 탭을 눌렀으면 되살리지 않는다.
+    if (s.tab && s.tab !== "hsmoa" && !TAB_TOUCHED) showTab(s.tab, true);
   }
   UI_READY = true;
+  if (TAB_TOUCHED) uiSave();     // 로딩 중에 고른 탭을 이제야 저장한다
 }
 
 // 이미지 생성 탭 사용 여부 — false 로 바꾸면 탭이 숨겨집니다.
@@ -3393,9 +3395,13 @@ let IS_ADMIN = false;
 
 let CUR_TAB = "hsmoa";
 const TAB_SCROLL = {};                    // 탭마다 보던 위치를 기억한다
+// 사용자가 직접 탭을 눌렀는가. startApp 이 await loadData() 로 기다리는 동안에도
+// 탭 버튼은 눌리는데, 데이터가 온 뒤 uiRestore 가 지난번 탭으로 되돌려버렸다.
+let TAB_TOUCHED = false;
 
-function showTab(name){
+function showTab(name, fromRestore){
   if(ADMIN_TABS.includes(name) && !IS_ADMIN){ name = "hsmoa"; }
+  if(!fromRestore) TAB_TOUCHED = true;
   if(CUR_TAB) TAB_SCROLL[CUR_TAB] = window.scrollY;   // 떠나는 탭의 위치 저장
   CUR_TAB = name;
   ["hsmoa","keyword","sourcing","image","youtube","np","guide","coupang","admin"].forEach(t=>{
