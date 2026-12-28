@@ -352,6 +352,7 @@
     <button data-tab="sourcing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 8v8l-9 5-9-5V8l9-5 9 5Z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>도매몰 소싱</button>
     <button data-tab="image" id="tabImage" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>이미지 생성</button>
     <button data-tab="youtube" id="tabYoutube" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="4"/><path d="m10 9 5 3-5 3V9Z"/></svg>유튜브 리서치</button>
+    <button data-tab="np" id="tabNp" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path d="M17.5 14v7M14 17.5h7"/></svg>신제품 모니터링</button>
     <button data-tab="guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg>사용 가이드</button>
     <button data-tab="coupang" id="tabCoupang" hidden style="margin-left:auto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M6 21v-7M11 21V8M16 21v-4M21 21V12"/></svg>쿠팡 분석</button>
     <button data-tab="admin" id="tabAdmin" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20.5c.6-3.8 3.8-5.5 7.5-5.5s6.9 1.7 7.5 5.5"/></svg>관리자</button>
@@ -1276,6 +1277,53 @@
     </section>
 
     <!-- 탭: 사용 가이드 -->
+    <section id="tab-np" hidden>
+      <div class="hint">지정한 사업자들이 <b>새 브랜드 사이트를 열거나 신제품·리뉴얼을 올리는 것</b>을 매주 찾습니다.
+        정식 판매 전 <b>준비 중</b> 단계(상세페이지만 만들어 둔 상태, 후기 0개)를 먼저 잡는 것이 핵심입니다.<br>
+        조사는 <b>매주 수요일 14:00</b> 내 PC에서 돌고, 여기엔 결과만 보입니다. 네이버 스마트스토어·쿠팡은 보지 않습니다.</div>
+
+      <div class="toolbar">
+        <div class="seg" id="npSeg">
+          <button data-np="new" class="active">새로 나온 것</button>
+          <button data-np="watch">👀 지켜볼 것</button>
+          <button data-np="biz">사업자</button>
+          <button data-np="all">전체 기준</button>
+        </div>
+        <span class="count" id="npCount"></span>
+        <button id="npReload" style="margin-left:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 14px;cursor:pointer">새로고침</button>
+      </div>
+      <div id="npMsg" class="count" style="margin:-4px 0 10px"></div>
+
+      <div id="npViewNew"></div>
+
+      <div id="npViewWatch" hidden></div>
+
+      <div id="npViewBiz" hidden>
+        <div class="toolbar" style="padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;align-items:flex-end">
+          <div><label style="display:block;font-size:12px;color:var(--muted);margin-bottom:3px">사업자번호 <b>(필수)</b></label>
+            <input id="npNewNum" placeholder="385-86-03367" style="width:160px"></div>
+          <div><label style="display:block;font-size:12px;color:var(--muted);margin-bottom:3px">이름 (비우면 번호)</label>
+            <input id="npNewName" placeholder="오디니어" style="width:140px"></div>
+          <div><label style="display:block;font-size:12px;color:var(--muted);margin-bottom:3px">체크 방식</label>
+            <select id="npNewMode"><option value="full">전체 체크</option><option value="new_brand_only">새 브랜드만</option><option value="paused">쉬기</option></select></div>
+          <button id="npAddBiz" style="border:0;background:var(--brand);color:#fff;border-radius:8px;padding:9px 18px;cursor:pointer;font-weight:600">추가</button>
+          <span class="count">번호만 넣으면 다음 조사 때 구글로 사이트를 찾아 기준을 만듭니다 (그 주는 알림 없음)</span>
+        </div>
+        <div id="npBizList"></div>
+      </div>
+
+      <div id="npViewAll" hidden>
+        <div class="toolbar">
+          <input type="search" id="npQ" placeholder="상품명·사이트·비고 검색…" style="min-width:220px;flex:1">
+          <select id="npFBiz"><option value="">전체 사업자</option></select>
+          <select id="npFStatus"><option value="">전체 상태</option><option value="preparing">준비 중</option><option value="new">신제품</option><option value="renewal_option">리뉴얼·옵션</option><option value="gone">사라짐</option><option value="existing">기존</option></select>
+          <select id="npFKind"><option value="">전체 구분</option><option value="product">상품</option><option value="brand_site">브랜드 사이트</option><option value="brand">브랜드</option></select>
+          <label style="font-size:13px"><input type="checkbox" id="npFPromo"> 행사·수량구성 숨기기</label>
+        </div>
+        <div id="npAllList"></div>
+      </div>
+    </section>
+
     <section id="tab-guide" hidden>
       <style>
         #tab-guide .gd{border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:9px;overflow:hidden}
@@ -3268,6 +3316,7 @@ async function startApp(userLabel, isAdmin){
   document.getElementById("tabAdmin").hidden = !isAdmin;     // 관리자만 관리자 탭
   document.getElementById("tabCoupang").hidden = !isAdmin;   // 쿠팡 분석도 관리자 전용
   document.getElementById("tabYoutube").hidden = !isAdmin;   // 유튜브 리서치 — 공개 전까지 비공개
+  document.getElementById("tabNp").hidden = !isAdmin;        // 신제품 모니터링 — 경쟁사 자료라 나만
   document.getElementById("tabKeyword").hidden = !isAdmin;   // 키워드 발굴 — 공개하려면 이 줄을 지운다
   document.querySelectorAll(".ytguide").forEach(d=>d.hidden = !isAdmin);  // 가이드의 유튜브 항목도 같이
   // 지표 해설(단계·배수·출발·변동·급등 읽는 법)은 관리자만. 기준값과 백테스트 수치가
@@ -3339,7 +3388,7 @@ if(SHOW_IMAGE_TAB) document.getElementById("tabImage").hidden = false;
 // 키워드 발굴을 전체 공개하려면 세 군데만 손대면 된다:
 //   ① 아래 배열에서 "keyword" 제거  ② 탭 버튼 #tabKeyword 의 hidden 속성 제거
 //   ③ startApp() 의 tabKeyword.hidden 지정 한 줄 삭제
-const ADMIN_TABS = ["coupang","admin","youtube","keyword"];   // 유튜브·키워드 발굴은 아직 비공개
+const ADMIN_TABS = ["coupang","admin","youtube","keyword","np"];   // 유튜브·키워드 발굴은 아직 비공개
 let IS_ADMIN = false;
 
 let CUR_TAB = "hsmoa";
@@ -3349,7 +3398,7 @@ function showTab(name){
   if(ADMIN_TABS.includes(name) && !IS_ADMIN){ name = "hsmoa"; }
   if(CUR_TAB) TAB_SCROLL[CUR_TAB] = window.scrollY;   // 떠나는 탭의 위치 저장
   CUR_TAB = name;
-  ["hsmoa","keyword","sourcing","image","youtube","guide","coupang","admin"].forEach(t=>{
+  ["hsmoa","keyword","sourcing","image","youtube","np","guide","coupang","admin"].forEach(t=>{
     const s=document.getElementById("tab-"+t); if(s) s.hidden = (t!==name);
   });
   document.querySelectorAll("nav.tabs button[data-tab]").forEach(x=>
@@ -3360,6 +3409,7 @@ function showTab(name){
   uiSave();
   requestAnimationFrame(()=> window.scrollTo(0, TAB_SCROLL[name] || 0));
   if(name==="youtube") ytHistLoad();      // 탭에 들어올 때 내역 칩을 채워둔다
+  if(name==="np") npLoad();
 }
 
 // ---------- 관리자: 회원 승인 ----------
@@ -4299,6 +4349,269 @@ function handleSrcResult(d){
     }
   });
 }
+/* ========== 신제품 모니터링 ========== */
+const NP_ST   = {existing:"기존", preparing:"준비 중", new:"신제품", renewal_option:"리뉴얼·옵션", gone:"사라짐"};
+const NP_STC  = {existing:"#8a909c", preparing:"#6f4fd8", new:"#d9534f", renewal_option:"#d98324", gone:"#9aa0ab"};
+const NP_KIND = {product:"상품", brand:"브랜드", brand_site:"브랜드 사이트"};
+const NP_MODE = {full:"전체 체크", new_brand_only:"새 브랜드만", paused:"쉬기"};
+const NP_GRES = {ok:"정상", blocked:"막힘", fallback:"대체 검색"};
+let NP = { biz:[], site:[], prod:[], view:"new", loaded:false, busy:false };
+
+function npEsc(v){ return String(v==null?"":v)
+  .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function npEl(id){ return document.getElementById(id); }
+function npSay(t, bad){ const e=npEl("npMsg"); if(!e) return;
+  e.textContent=t||""; e.style.color = bad ? "#d9534f" : "var(--muted)"; }
+function npRo(w){                      // 받침 보고 "로 / 으로" 를 고른다
+  const c=(w||"").trim().slice(-1).charCodeAt(0)-0xAC00;
+  if(c<0 || c>11171) return w+"로";
+  const jong=c%28;                     // 받침 없음(0)·ㄹ(8) 은 "로"
+  return w + (jong===0||jong===8 ? "로" : "으로");
+}
+function npBiz(id){ return NP.biz.find(b=>b.id===id) || null; }
+function npDom(id){ const x=NP.site.find(v=>v.id===id); return x ? x.domain : ""; }
+function npDate(d){ return d ? String(d).slice(5).replace("-","/") : "—"; }
+function npBadge(st){
+  return '<span style="display:inline-block;background:'+NP_STC[st]+';color:#fff;border-radius:5px;'
+       + 'padding:1px 7px;font-size:11px;font-weight:600;white-space:nowrap">'+NP_ST[st]+'</span>';
+}
+
+async function npLoad(force){
+  if(NP.loaded && !force){ npRender(); return; }
+  npSay("불러오는 중…");
+  const [b,s2,p2] = await Promise.all([
+    sb.from("np_business").select("*").order("name"),
+    sb.from("np_site").select("*").order("domain"),
+    sb.from("np_product").select("*").limit(2000)
+  ]);
+  const err = (b.error||s2.error||p2.error);
+  if(err){ npSay("불러오지 못했습니다: "+err.message, true); return; }
+  NP.biz=b.data||[]; NP.site=s2.data||[]; NP.prod=p2.data||[]; NP.loaded=true;
+  const sel=npEl("npFBiz");
+  if(sel && sel.options.length<=1)
+    NP.biz.forEach(x=>{ const o=document.createElement("option"); o.value=x.id; o.textContent=x.name; sel.appendChild(o); });
+  npSay("");
+  npRender();
+}
+
+// 새로 나온 것: 준비 중·신제품·리뉴얼이거나, 한 번이라도 알린 행
+function npNewList(){
+  return NP.prod.filter(r => r.status==="preparing" || r.status==="new"
+                          || r.status==="renewal_option" || r.notified_at)
+    .sort((a,b)=> String(b.notified_at||b.first_seen_at||"").localeCompare(
+                  String(a.notified_at||a.first_seen_at||"")));
+}
+
+function npCardHtml(r){
+  const b = npBiz(r.business_id), dom = npDom(r.site_id);
+  const url = r.url || (dom ? "https://"+dom : "");
+  const L = [];
+  L.push('<div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px;margin-bottom:10px">');
+  L.push('<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">');
+  L.push(npBadge(r.status));
+  L.push('<span style="font-size:12px;color:var(--muted)">'+npEsc(b?b.name:"?")+' · '+NP_KIND[r.kind]+'</span>');
+  L.push('<b style="font-size:14px">'+npEsc(r.name)+'</b>');
+  if(r.price) L.push('<span style="font-size:12px;color:var(--muted)">'+Number(r.price).toLocaleString()+'원</span>');
+  L.push('<span style="margin-left:auto;font-size:12px;color:var(--muted)">발견 '+npDate(r.first_seen_at)
+        +' · 알림 '+npDate(r.notified_at)+'</span>');
+  L.push('</div>');
+  if(url) L.push('<div style="margin-top:5px"><a href="'+npEsc(url)+'" target="_blank" rel="noopener" '
+        + 'style="font-size:12px;color:var(--brand2);word-break:break-all">'+npEsc(dom||url)+'</a></div>');
+  if(r.description) L.push('<div style="margin-top:6px;font-size:13px;line-height:1.65"><b>어떤 제품</b> · '+npEsc(r.description)+'</div>');
+  if(b && b.main_products) L.push('<div style="margin-top:3px;font-size:12px;color:var(--muted);line-height:1.6"><b>기존 주요 제품</b> · '+npEsc(b.main_products)+'</div>');
+  if(r.note) L.push('<div style="margin-top:3px;font-size:12px;color:var(--muted);line-height:1.6"><b>근거</b> · '+npEsc(r.note)+'</div>');
+  L.push('<div style="margin-top:8px;display:flex;gap:14px;align-items:center">');
+  L.push('<label style="font-size:12px;cursor:pointer"><input type="checkbox" data-npmon="'+r.id+'"'
+        + (r.monitoring?" checked":"")+'> 지켜보기</label>');
+  if(r.is_promo)      L.push('<span style="font-size:11px;color:var(--muted)">행사 상품</span>');
+  if(r.is_bundle_qty) L.push('<span style="font-size:11px;color:var(--muted)">수량 구성</span>');
+  if(r.missing_since) L.push('<span style="font-size:11px;color:#d9534f">미확인 '+r.missing_since+'</span>');
+  L.push('<button data-npdel="'+r.id+'" style="margin-left:auto;border:1px solid var(--line);background:#fff;'
+        + 'color:var(--muted);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px">삭제</button>');
+  L.push('</div></div>');
+  return L.join("");
+}
+
+function npTableHtml(list){
+  const L = ['<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">',
+    '<thead><tr style="background:var(--card);text-align:left">',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">사업자</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">사이트</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">번호</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">상품명</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line);text-align:right">판매가</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">상태</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">발견</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">알림</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)">보기</th>',
+    '<th style="padding:7px 8px;border-bottom:1px solid var(--line)"></th>',
+    '</tr></thead><tbody>'];
+  list.forEach(r=>{
+    const b=npBiz(r.business_id), dom=npDom(r.site_id);
+    const td='padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top';
+    L.push('<tr>');
+    L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npEsc(b?b.name:"?")+'</td>');
+    L.push('<td style="'+td+';color:var(--muted)">'+npEsc(dom)+'</td>');
+    L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npEsc(r.product_no||"")+'</td>');
+    L.push('<td style="'+td+'">'+(r.url
+        ? '<a href="'+npEsc(r.url)+'" target="_blank" rel="noopener" style="color:var(--brand2)">'+npEsc(r.name)+'</a>'
+        : npEsc(r.name))
+      + (r.note ? '<div style="font-size:11px;color:var(--muted);margin-top:2px">'+npEsc(r.note)+'</div>' : '')+'</td>');
+    L.push('<td style="'+td+';text-align:right;white-space:nowrap">'+(r.price?Number(r.price).toLocaleString():"")+'</td>');
+    L.push('<td style="'+td+'">'+npBadge(r.status)+'</td>');
+    L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npDate(r.first_seen_at)+'</td>');
+    L.push('<td style="'+td+';white-space:nowrap;color:var(--muted)">'+npDate(r.notified_at)+'</td>');
+    L.push('<td style="'+td+';text-align:center"><input type="checkbox" data-npmon="'+r.id+'"'+(r.monitoring?" checked":"")+'></td>');
+    L.push('<td style="'+td+'"><button data-npdel="'+r.id+'" style="border:1px solid var(--line);background:#fff;'
+        + 'color:var(--muted);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px">삭제</button></td>');
+    L.push('</tr>');
+  });
+  L.push('</tbody></table></div>');
+  return L.join("");
+}
+
+function npBizHtml(){
+  const L = [];
+  NP.biz.forEach(b=>{
+    const sites = NP.site.filter(s2=>s2.business_id===b.id).length;
+    const prods = NP.prod.filter(r=>r.business_id===b.id).length;
+    L.push('<div style="border:1px solid var(--line);border-radius:10px;background:var(--card);padding:12px 14px;margin-bottom:10px">');
+    L.push('<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">');
+    L.push('<b style="font-size:14px">'+npEsc(b.name)+'</b>');
+    L.push('<span style="font-size:12px;color:var(--muted)">'+npEsc((b.biz_numbers||[]).join(", "))+'</span>');
+    if(b.corp_name) L.push('<span style="font-size:12px;color:var(--muted)">'+npEsc(b.corp_name)+'</span>');
+    L.push('<select data-npmode="'+b.id+'" style="font-size:12px;padding:4px 6px">'
+      + Object.keys(NP_MODE).map(k=>'<option value="'+k+'"'+(b.check_mode===k?" selected":"")+'>'+NP_MODE[k]+'</option>').join("")
+      + '</select>');
+    if(!b.baseline_done) L.push('<span style="font-size:11px;background:#fdf0d5;color:#8a6d20;border-radius:5px;padding:2px 7px">기준 작성 전</span>');
+    L.push('<span style="margin-left:auto;font-size:12px;color:var(--muted)">사이트 '+sites+' · 기준 '+prods+'행</span>');
+    L.push('</div>');
+    L.push('<div style="margin-top:6px;font-size:12px;color:var(--muted)">구글 확인 '
+      + (b.google_checked_at||"—") + ' · ' + (NP_GRES[b.google_result]||"—") + '</div>');
+    if(b.main_products) L.push('<div style="margin-top:4px;font-size:12px;line-height:1.6"><b>주요 제품</b> · '+npEsc(b.main_products)+'</div>');
+    if((b.exclude_domains||[]).length) L.push('<div style="margin-top:3px;font-size:11px;color:var(--muted);line-height:1.6"><b>검색 제외</b> · '+npEsc(b.exclude_domains.join(", "))+'</div>');
+    if(b.memo) L.push('<div style="margin-top:3px;font-size:11px;color:var(--muted);line-height:1.6"><b>메모</b> · '+npEsc(b.memo)+'</div>');
+    L.push('</div>');
+  });
+  return L.join("") || '<div class="count">등록된 사업자가 없습니다.</div>';
+}
+
+function npFiltered(){
+  const q=(npEl("npQ").value||"").trim().toLowerCase();
+  const fb=npEl("npFBiz").value, fs=npEl("npFStatus").value, fk=npEl("npFKind").value;
+  const hide=npEl("npFPromo").checked;
+  return NP.prod.filter(r=>{
+    if(fb && String(r.business_id)!==fb) return false;
+    if(fs && r.status!==fs) return false;
+    if(fk && r.kind!==fk) return false;
+    if(hide && (r.is_promo || r.is_bundle_qty)) return false;
+    if(q){
+      const hay=(r.name+" "+(r.note||"")+" "+npDom(r.site_id)+" "+(r.product_no||"")).toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  }).sort((a,b)=> (npBiz(a.business_id)?.name||"").localeCompare(npBiz(b.business_id)?.name||"")
+                || npDom(a.site_id).localeCompare(npDom(b.site_id))
+                || String(a.product_no||"").localeCompare(String(b.product_no||""), undefined, {numeric:true}));
+}
+
+function npRender(){
+  const v=NP.view;
+  npEl("npViewNew").hidden   = v!=="new";
+  npEl("npViewWatch").hidden = v!=="watch";
+  npEl("npViewBiz").hidden   = v!=="biz";
+  npEl("npViewAll").hidden   = v!=="all";
+  document.querySelectorAll("#npSeg button[data-np]").forEach(x=>x.classList.toggle("active", x.dataset.np===v));
+
+  if(v==="new"){
+    const list=npNewList();
+    npEl("npViewNew").innerHTML = list.length
+      ? list.map(npCardHtml).join("")
+      : '<div class="count">아직 새로 나온 것이 없습니다.</div>';
+    npEl("npCount").textContent = "준비 중·신제품·알림 기록 "+list.length+"건";
+  } else if(v==="watch"){
+    const list=NP.prod.filter(r=>r.monitoring)
+      .sort((a,b)=> String(b.first_seen_at||"").localeCompare(String(a.first_seen_at||"")));
+    npEl("npViewWatch").innerHTML = list.length
+      ? list.map(npCardHtml).join("")
+      : '<div class="count">지켜보는 제품이 없습니다. 카드의 “지켜보기”를 체크하면 여기에 모입니다.</div>';
+    npEl("npCount").textContent = "지켜보는 제품 "+list.length+"개";
+  } else if(v==="biz"){
+    npEl("npBizList").innerHTML = npBizHtml();
+    const on=NP.biz.filter(b=>b.check_mode!=="paused").length;
+    npEl("npCount").textContent = "사업자 "+NP.biz.length+"곳 (체크 "+on+") · 사이트 "+NP.site.length+"곳";
+  } else {
+    const list=npFiltered();
+    npEl("npAllList").innerHTML = list.length
+      ? npTableHtml(list) : '<div class="count">조건에 맞는 행이 없습니다.</div>';
+    npEl("npCount").textContent = list.length+" / "+NP.prod.length+"행";
+  }
+}
+
+(function npInit(){
+  const sec=document.getElementById("tab-np"); if(!sec) return;
+
+  document.querySelectorAll("#npSeg button[data-np]").forEach(b=>
+    b.onclick=()=>{ NP.view=b.dataset.np; npRender(); });
+  npEl("npReload").onclick=()=>npLoad(true);
+  ["npQ","npFBiz","npFStatus","npFKind","npFPromo"].forEach(id=>{
+    const e=npEl(id); if(e) e.addEventListener("input", ()=>{ if(NP.view==="all") npRender(); });
+  });
+
+  // 지켜보기 토글 · 삭제 · 체크 방식 — 위임
+  sec.addEventListener("change", async e=>{
+    const mon=e.target.closest("[data-npmon]");
+    if(mon){
+      const id=Number(mon.dataset.npmon), on=mon.checked;
+      const {error}=await sb.from("np_product").update({monitoring:on}).eq("id",id);
+      if(error){ mon.checked=!on; npSay("저장하지 못했습니다: "+error.message, true); return; }
+      const r=NP.prod.find(x=>x.id===id); if(r) r.monitoring=on;
+      npSay(on?"지켜보기에 넣었습니다.":"지켜보기에서 뺐습니다.");
+      if(NP.view==="watch") npRender();
+      else npEl("npCount").textContent=npEl("npCount").textContent;
+      return;
+    }
+    const md=e.target.closest("[data-npmode]");
+    if(md){
+      const id=Number(md.dataset.npmode), val=md.value;
+      const {error}=await sb.from("np_business").update({check_mode:val}).eq("id",id);
+      if(error){ npSay("저장하지 못했습니다: "+error.message, true); return; }
+      const b=npBiz(id); if(b) b.check_mode=val;
+      npSay("체크 방식을 "+npRo(NP_MODE[val])+" 바꿨습니다.");
+      npRender();
+    }
+  });
+
+  sec.addEventListener("click", async e=>{
+    const del=e.target.closest("[data-npdel]"); if(!del) return;
+    const id=Number(del.dataset.npdel), r=NP.prod.find(x=>x.id===id); if(!r) return;
+    if(!confirm("기준 목록에서 지웁니다.\n\n"+r.name+"\n\n다음 조사에서 새 상품으로 다시 잡힐 수 있습니다. 지울까요?")) return;
+    const {error}=await sb.from("np_product").delete().eq("id",id);
+    if(error){ npSay("지우지 못했습니다: "+error.message, true); return; }
+    NP.prod=NP.prod.filter(x=>x.id!==id);
+    npSay("지웠습니다 — "+r.name);
+    npRender();
+  });
+
+  npEl("npAddBiz").onclick=async()=>{
+    if(NP.busy) return;
+    const num=(npEl("npNewNum").value||"").trim();
+    if(!num){ npSay("사업자번호를 넣어주세요.", true); return; }
+    const nums=num.split(",").map(x=>x.trim()).filter(Boolean);
+    const name=(npEl("npNewName").value||"").trim() || nums[0];
+    if(NP.biz.some(b=>b.name===name)){ npSay("같은 이름의 사업자가 이미 있습니다.", true); return; }
+    NP.busy=true; npSay("추가하는 중…");
+    const {error}=await sb.from("np_business").insert({
+      name, biz_numbers:nums, check_mode:npEl("npNewMode").value, baseline_done:false });
+    NP.busy=false;
+    if(error){ npSay("추가하지 못했습니다: "+error.message, true); return; }
+    npEl("npNewNum").value=""; npEl("npNewName").value="";
+    const sel=npEl("npFBiz"); if(sel) sel.innerHTML='<option value="">전체 사업자</option>';
+    await npLoad(true);                  // 새로고침이 안내문을 지우므로 끝난 뒤에 적는다
+    npSay("추가했습니다 — "+name+". 다음 수요일 조사에서 사이트를 찾아 기준을 만듭니다 (그 주는 알림 없음).");
+  };
+})();
+
 document.querySelectorAll("nav.tabs button[data-tab]").forEach(b=>b.onclick=()=>{
   if(b.disabled) return;
   showTab(b.dataset.tab);
