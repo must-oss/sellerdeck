@@ -1781,16 +1781,32 @@ async function loadData(){
         KW_SAVE_OK = true;
       }
     } catch(e){ KW_SAVE_OK = false; }
+    const signalMap = {}; (signals||[]).forEach(s=>{ signalMap[s.keyword] = s; });
     // 키워드 그룹핑
     const groups = {};
     (km||[]).forEach(r=>{
       if (exSet.has(r.keyword)) return;
-      (groups[r.keyword] = groups[r.keyword] || {keyword:r.keyword, search:r.search||0, comp:r.comp, broadcasts:[]})
-        .broadcasts.push({date:r.date,wday:r.wday,time:r.time||"",channel:r.channel,product:r.product});
+      const g = groups[r.keyword] = groups[r.keyword]
+              || {keyword:r.keyword, search:0, comp:null, broadcasts:[], _at:""};
+      // 매칭행의 검색량은 '그 방송을 수집하던 날'의 값이라 한 키워드 안에서도 행마다 다르다.
+      // 전에는 `search: r.search||0` 로 첫 행 값만 썼는데, 행이 date 오름차순이라
+      // 가장 오래된 방송의 값이 박혔다 — 캡슐레이션효소가 08-16 의 71,870 으로 보였고
+      // 발굴 탭(keyword_signals)은 130,150 이었다. 명단에 오래 있을수록 더 뒤처진다.
+      // 그래서 일단 가장 최근 방송의 값을 담아 둔다.
+      if (r.search && r.date >= g._at){ g.search = r.search; g.comp = r.comp; g._at = r.date; }
+      g.broadcasts.push({date:r.date,wday:r.wday,time:r.time||"",channel:r.channel,product:r.product});
+    });
+    // 그리고 지금 값으로 덮는다 — 발굴 탭이 쓰는 것과 같은 keyword_signals 다.
+    // 두 탭이 같은 숫자를 보여줘야 한다. 같은 탭의 선점 판정도 최신값으로 증가율을 내므로
+    // 여기만 옛 값이면 한 화면에 기준이 두 개가 된다.
+    // 명단에서 빠져 keyword_signals 에 없는 키워드만 위의 '가장 최근 매칭행' 으로 남는다.
+    Object.values(groups).forEach(g=>{
+      const s = signalMap[g.keyword];
+      if (s && s.search){ g.search = s.search; if (s.comp != null) g.comp = s.comp; }
+      delete g._at;
     });
     const keywords = Object.values(groups).map(k=>({...k,count:k.broadcasts.length}))
       .sort((a,b)=> b.count-a.count || (b.search||0)-(a.search||0));
-    const signalMap = {}; (signals||[]).forEach(s=>{ signalMap[s.keyword] = s; });
     return { generatedAt:"(Supabase)", schedule:sched||[], keywords,
              signals:signalMap, searchLog:slog||[], excluded:excl||[], saved:saved||[] };
   } else {
